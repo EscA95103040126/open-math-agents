@@ -17,11 +17,15 @@ Two folding operations keep the TAS property, proved here for finite tournaments
   TAS orientation and add `r₁ → r₂`. The pairs `(g, h)` of homomorphisms of `S₁` with
   `g r₁ → h r₁` and their swaps are disjoint, so `2 hom(T) ≤ hom(S₁)²`.
 
-Strong induction removes both shapes, so the conjecture reduces to
+Strong induction removes both shapes. Three known families become separate steps, so the open
+core is what the literature does not cover:
 
-* `H1`: trees of maximum degree at most 2 (paths; known, Sah-Sawhney-Zhao), and
-* `H2`: trees with a vertex of degree at least 3 that have no twin branches and no mirror edge
-  (the open core).
+* `H1`: caterpillars (He-Mani-Nie-Tung-Wei, Theorem 1.4; this includes all paths);
+* `H2`: spiders with three legs (Chen-Clemen-Noel, Theorem 1.7);
+* `H3`: trees with at most one vertex of even degree (Fox-Himwich-Mani-Zhou);
+* `H4`: the remaining trees with no twin branches and no mirror edge (open). An exhaustive search
+  finds none with at most 9 vertices; there is 1 with 10 vertices, 5 with 11, 14 with 12, 39 with 13,
+  and 97 with 14.
 
 This strengthens reductions R2 (sibling leaves only) and R3 (twin branches only).
 -/
@@ -31,15 +35,31 @@ open Finset
 
 namespace OMA.R_SidorenkoConjecture_tournament_anti_sidorenko_trees_conjecture_R4
 
-/-- Paths: trees of maximum degree at most `2`. -/
+/-- Caterpillars (He-Mani-Nie-Tung-Wei, Theorem 1.4): every vertex has at most two neighbours of
+degree at least 2. Paths are caterpillars. -/
 def H1 : Prop :=
   ∀ {V : Type} [Fintype V] [DecidableEq V] (T : SimpleGraph V) [DecidableRel T.Adj], T.IsTree →
-    (∀ z : V, T.degree z ≤ 2) → ∃ D : Digraph V, D.IsOrientation T ∧
+    (∀ v : V, (univ.filter (fun w => T.Adj v w ∧ 2 ≤ T.degree w)).card ≤ 2) → ∃ D : Digraph V, D.IsOrientation T ∧
       ∀ {W : Type} [Fintype W] [DecidableEq W] [Nonempty W] (G : Digraph W)
         [DecidableRel G.Adj], G.IsTournament → D.homDensity G ≤ (1 / 2 : ℝ) ^ T.edgeFinset.card
 
-/-- Branching trees with no twin branches and no mirror edge (the open core). -/
+/-- Spiders with three legs (Chen-Clemen-Noel, Theorem 1.7). -/
 def H2 : Prop :=
+  ∀ {V : Type} [Fintype V] [DecidableEq V] (T : SimpleGraph V) [DecidableRel T.Adj], T.IsTree →
+    (∃ c : V, T.degree c = 3 ∧ ∀ v, v ≠ c → T.degree v ≤ 2) → ∃ D : Digraph V, D.IsOrientation T ∧
+      ∀ {W : Type} [Fintype W] [DecidableEq W] [Nonempty W] (G : Digraph W)
+        [DecidableRel G.Adj], G.IsTournament → D.homDensity G ≤ (1 / 2 : ℝ) ^ T.edgeFinset.card
+
+/-- Trees with at most one vertex of even degree (Fox-Himwich-Mani-Zhou). -/
+def H3 : Prop :=
+  ∀ {V : Type} [Fintype V] [DecidableEq V] (T : SimpleGraph V) [DecidableRel T.Adj], T.IsTree →
+    (univ.filter (fun v => Even (T.degree v))).card ≤ 1 → ∃ D : Digraph V, D.IsOrientation T ∧
+      ∀ {W : Type} [Fintype W] [DecidableEq W] [Nonempty W] (G : Digraph W)
+        [DecidableRel G.Adj], G.IsTournament → D.homDensity G ≤ (1 / 2 : ℝ) ^ T.edgeFinset.card
+
+/-- The open core: no twin branches, no mirror edge, not a caterpillar, not a three-legged spider,
+and at least two vertices of even degree. The smallest such tree has 10 vertices. -/
+def H4 : Prop :=
   ∀ {V : Type} [Fintype V] [DecidableEq V] (T : SimpleGraph V) [DecidableRel T.Adj], T.IsTree →
     (¬ ∃ (c r₁ r₂ : V) (S₁ S₂ : Set V) (φ : S₁ ≃ S₂), r₁ ∈ S₁ ∧ r₂ ∈ S₂ ∧ c ∉ S₁ ∧ c ∉ S₂ ∧
       (∀ x, x ∈ S₁ → x ∉ S₂) ∧ T.Adj c r₁ ∧ T.Adj c r₂ ∧
@@ -50,7 +70,9 @@ def H2 : Prop :=
       (∀ x, x ∈ S₁ → x ∉ S₂) ∧ (∀ x, x ∈ S₁ ∨ x ∈ S₂) ∧ T.Adj r₁ r₂ ∧
       (∀ x y, T.Adj x y → x ∈ S₁ → y ∉ S₁ → x = r₁ ∧ y = r₂) ∧
       (∀ a b : S₁, T.Adj a b ↔ T.Adj (φ a) (φ b)) ∧ ∀ h : r₁ ∈ S₁, ((φ ⟨r₁, h⟩ : S₂) : V) = r₂) →
-    (∃ z : V, 3 ≤ T.degree z) → ∃ D : Digraph V, D.IsOrientation T ∧
+    (∃ v : V, 3 ≤ (univ.filter (fun w => T.Adj v w ∧ 2 ≤ T.degree w)).card) →
+    (¬ ∃ c : V, T.degree c = 3 ∧ ∀ v, v ≠ c → T.degree v ≤ 2) →
+    2 ≤ (univ.filter (fun v => Even (T.degree v))).card → ∃ D : Digraph V, D.IsOrientation T ∧
       ∀ {W : Type} [Fintype W] [DecidableEq W] [Nonempty W] (G : Digraph W)
         [DecidableRel G.Adj], G.IsTournament → D.homDensity G ≤ (1 / 2 : ℝ) ^ T.edgeFinset.card
 
@@ -426,7 +448,7 @@ lemma assemble_mirror {V : Type*} [Fintype V] [DecidableEq V] (T : SimpleGraph V
     refine (in₂ _ _ (φ a).2 (φ b).2).mpr ?_
     simpa using h
 
-theorem prune_induction (paths : H1) (branching : H2) (n : ℕ) :
+theorem prune_induction (caterpillars : H1) (spiders : H2) (oddTrees : H3) (core : H4) (n : ℕ) :
     ∀ {V : Type} [Fintype V] [DecidableEq V] (T : SimpleGraph V) [DecidableRel T.Adj],
     Fintype.card V = n → T.IsTree → ∃ D : Digraph V, D.IsOrientation T ∧
       ∀ {W : Type} [Fintype W] [DecidableEq W] [Nonempty W] (G : Digraph W)
@@ -556,19 +578,23 @@ theorem prune_induction (paths : H1) (branching : H2) (n : ℕ) :
           ring
         rw [← target]
         linarith
-      · by_cases hdeg : ∀ z : V, T.degree z ≤ 2
-        · exact paths T ht hdeg
-        · push Not at hdeg
-          exact branching T ht twin mirror hdeg
+      · by_cases cat : ∀ v : V, (univ.filter (fun w => T.Adj v w ∧ 2 ≤ T.degree w)).card ≤ 2
+        · exact caterpillars T ht cat
+        by_cases spi : ∃ c : V, T.degree c = 3 ∧ ∀ v, v ≠ c → T.degree v ≤ 2
+        · exact spiders T ht spi
+        by_cases odd : (univ.filter (fun v => Even (T.degree v))).card ≤ 1
+        · exact oddTrees T ht odd
+        push Not at cat odd
+        exact core T ht twin mirror cat spi odd
 
-theorem main : H1 → H2 → type_of% @SidorenkoConjecture.tournament_anti_sidorenko_trees_conjecture := by
+theorem main : H1 → H2 → H3 → H4 → type_of% @SidorenkoConjecture.tournament_anti_sidorenko_trees_conjecture := by
   classical
-  intro paths branching V _ _ T _ ht
+  intro caterpillars spiders oddTrees core V _ _ T _ ht
   let e := Fintype.equivFin V
   let K := T.comap e.symm
   let iso : SimpleGraph.Iso T K := { toEquiv := e, map_rel_iff' := by intro x y; simp [K] }
   have kt := iso.isTree_iff.mp ht
-  obtain ⟨B, hB, bound⟩ := prune_induction paths branching _ K rfl kt
+  obtain ⟨B, hB, bound⟩ := prune_induction caterpillars spiders oddTrees core _ K rfl kt
   let D : Digraph V := ⟨fun x y => B.Adj (e x) (e y)⟩
   refine ⟨D, ⟨?_, ?_⟩, ?_⟩
   · intro x y h
